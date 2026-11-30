@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>sonoma_raceway</name>
+  <version>0.0.0</version>
+  <description>TODO: Package description</description>
+  <maintainer email="tarikkartal2@hotmail.com">otokar</maintainer>
+  <license>TODO: License declaration</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <!-- Transform Library -->
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>tf2_tools</exec_depend>
+
+  <!-- Ground Consistency and Segmentation -->
+  <exec_depend>nav2_ground_consistency_costmap_plugin</exec_depend>
+  <exec_depend>ground_segmentation_ros2</exec_depend>
+
+  <!-- Cobra2 model -->
+  <exec_depend>cobra2_sim</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

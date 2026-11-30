@@ -1,0 +1,433 @@
+# COBRA2 adaptation of the TB3 "no map / GPS WPF" Nav2 params.
+#
+# Vehicle data taken from model.sdf:
+#   base_link            : rear-axle centre (wheel axle height, ground is at z = -0.55 in base_link)
+#   wheel_base           : 3.8 m, track 2.1 m, wheel radius 0.55 m
+#   max steering angle   : 0.61 rad  ->  R_min = 3.8 / tan(0.61) = 5.44 m  (5.6 m used, ~3 % margin)
+#   body bounding box    : x [-1.3, 5.1], y [-1.25, 1.25] (wheels set the width), top at z = 1.75
+#   gz plugin limits     : v in [-2, 5] m/s, a in [-2, 1] m/s^2, steering joint rate 1 rad/s
+#   lidar (ch128x1)      : gpu_lidar -> PointCloud2, 120 deg HFOV (front only), +-12.5 deg VFOV, z = 1.84
+#
+# Changes are tagged "COBRA2:".  Everything else is as in the TB3 file.
+
+bt_navigator:
+  ros__parameters:
+    global_frame: map
+    robot_base_frame: base_link
+    # COBRA2: gz AckermannSteering publishes /wheel/odometry. Use /odometry/filtered if the local EKF is used.
+    odom_topic: /wheel/odometry
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    wait_for_service_timeout: 1000
+    navigators: ["navigate_to_pose", "navigate_through_poses"]
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+    navigate_through_poses:
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+    # NOTE: the default BTs call the Spin recovery, which an Ackermann vehicle cannot execute.
+    # Use a custom BT without Spin via default_nav_to_pose_bt_xml / default_nav_through_poses_bt_xml.
+    error_code_name_prefixes:
+      - compute_path
+      - follow_path
+
+controller_server:
+  ros__parameters:
+    enable_stamped_cmd_vel: false
+    controller_frequency: 20.0
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.5               # COBRA2: was 0.3
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.5
+      movement_time_allowance: 15.0      # COBRA2: slow acceleration (1 m/s^2), was 10.0
+    general_goal_checker:
+      stateful: True
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.5             # COBRA2: was 0.25 (6.4 m long, R_min 5.4 m)
+      yaw_goal_tolerance: 0.5            # COBRA2: was 0.25
+
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      time_steps: 50                     # COBRA2: horizon 50 * 0.1 = 5 s  (15 m at 3 m/s)
+      model_dt: 0.1                      # COBRA2: was 0.05
+      batch_size: 2000
+      ax_max: 1.0                        # COBRA2: gz max_acceleration
+      ax_min: -2.0                       # COBRA2: gz min_acceleration
+      az_max: 1.0                        # COBRA2: yaw accel from steering rate (1 rad/s) at ~3 m/s
+      vx_std: 0.3
+      wz_std: 0.15                       # COBRA2: scaled with wz_max
+      vx_max: 3.0                        # COBRA2: gz allows 5.0, conservative start
+      vx_min: -0.5                       # COBRA2: lidar sees front only, reverse is blind
+      wz_max: 0.54                       # COBRA2: vx_max / R_min = 3.0 / 5.6
+      iteration_count: 1
+      prune_distance: 15.0               # COBRA2: >= vx_max * horizon
+      transform_tolerance: 0.1
+      temperature: 0.3
+      gamma: 0.015
+      motion_model: "Ackermann"          # vy_* / ay_* are not used, removed
+      visualize: true
+      regenerate_noises: true
+      TrajectoryVisualizer:
+        trajectory_step: 5
+        time_step: 3
+      AckermannConstraints:
+        min_turning_r: 5.6               # COBRA2: was 0.2
+      critics:
+        [
+          "ConstraintCritic",
+          "CostCritic",
+          "GoalCritic",
+          "GoalAngleCritic",
+          "PathAlignCritic",
+          "PathFollowCritic",
+          "PathAngleCritic",
+          "PreferForwardCritic",
+        ]
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 5.0       # COBRA2: was 1.4
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0
+        threshold_to_consider: 2.5       # COBRA2: was 0.5
+      PreferForwardCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 3.0       # COBRA2: was 0.5
+      CostCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.81
+        near_collision_cost: 253
+        critical_cost: 300.0
+        consider_footprint: true         # COBRA2: body is 6.4 x 2.5 m, a circle is useless
+        collision_cost: 1000000.0
+        near_goal_distance: 3.0          # COBRA2: was 1.0
+        trajectory_point_step: 2
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 14.0
+        max_path_occupancy_ratio: 0.05
+        trajectory_point_step: 4
+        threshold_to_consider: 3.0       # COBRA2: was 0.5
+        offset_from_furthest: 20
+        use_path_orientations: true      # COBRA2: Smac Hybrid paths carry feasible orientations
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        offset_from_furthest: 5
+        threshold_to_consider: 5.0       # COBRA2: was 1.4
+      PathAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.0
+        offset_from_furthest: 4
+        threshold_to_consider: 2.5       # COBRA2: was 0.5
+        max_angle_to_furthest: 1.0
+        mode: 0
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 10.0
+      publish_frequency: 10.0
+      global_frame: odom
+      robot_base_frame: base_link
+      rolling_window: true
+      width: 40                          # COBRA2: 6.4 m long vehicle, 15 m MPPI horizon
+      height: 40
+      resolution: 0.2
+      # COBRA2: real footprint (base_link = rear axle)
+      footprint: "[[5.1, 1.25], [5.1, -1.25], [-1.3, -1.25], [-1.3, 1.25]]"
+      footprint_padding: 0.1
+      plugins: ["ground_consistency", "inflation_layer"]
+
+      ground_consistency:
+        plugin: "nav2_ground_consistency_costmap_plugin::GroundConsistencyLayer"
+        ground_points_topic: /ground_segmentation/ground_points
+        nonground_points_topic: /ground_segmentation/obstacle_points
+        tf_timeout: 0.1
+        min_clearance: 0.25              # COBRA2: tyre radius 0.55 m, ~25 cm steps are climbable (was 0.1)
+        robot_height: 1.8                # COBRA2: hull top at 1.75 m (was 1.5)
+        maximum_height_filter: 2.5       # was 2.0
+        ground_inc: 1.0
+        nonground_inc: 1.5
+        nonground_decay: 0.93
+        ground_decay: 0.80
+        max_score: 5000.0
+        nonground_occ_thresh: 6.0
+        nonground_prob_thresh: 0.75
+        enable_kpi_logging: true
+        discretize_costs: true
+        max_data_range: 25.0             # window half-size is 20 m
+        ground_neighbor_search_cells: 0
+
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        enabled: true
+        cost_scaling_factor: 1.0
+        inflation_radius: 6.0            # COBRA2: inscribed radius is 1.25 m
+      always_send_full_costmap: True     # behavior_server / docking read costmap_raw
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: base_link
+      footprint: "[[5.1, 1.25], [5.1, -1.25], [-1.3, -1.25], [-1.3, 1.25]]"   # COBRA2
+      footprint_padding: 0.1
+      resolution: 0.2                    # COBRA2: was 0.1, keeps 500x500 cells for the bigger window
+      rolling_window: True
+      width: 100                         # COBRA2: was 50, Hybrid-A* needs room for R_min = 5.6 m
+      height: 100
+      track_unknown_space: true
+      plugins: ["obstacle_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: True
+        observation_sources: lidar
+        lidar:
+          topic: /lidar/points
+          data_type: "PointCloud2"
+          clearing: True
+          marking: True
+          min_obstacle_height: -0.3
+          max_obstacle_height: 1.8
+          obstacle_min_range: 0.5
+          obstacle_max_range: 30.0
+          raytrace_min_range: 0.0
+          raytrace_max_range: 30.0
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 2.0
+        inflation_radius: 2.5
+      always_send_full_costmap: True
+
+map_saver:
+  ros__parameters:
+    save_map_timeout: 5.0
+    free_thresh_default: 0.25
+    occupied_thresh_default: 0.65
+    map_subscribe_transient_local: True
+    service_introspection_mode: "disabled"
+
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 1.0      # COBRA2: was 20.0, Hybrid-A* is not a 20 Hz planner
+    planner_plugins: ["GridBased"]
+    costmap_update_timeout: 1.0
+    service_introspection_mode: "disabled"
+    # COBRA2: NavFn ignores the turning radius. SmacPlannerHybrid produces feasible Ackermann paths.
+    GridBased:
+      plugin: "nav2_smac_planner::SmacPlannerHybrid"
+      tolerance: 0.5
+      allow_unknown: true
+      downsample_costmap: false
+      downsampling_factor: 1
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 2.0
+      motion_model_for_search: "DUBIN"   # forward only, REEDS_SHEPP if reversing is wanted
+      angle_quantization_bins: 72
+      analytic_expansion_ratio: 3.5
+      analytic_expansion_max_length: 25.0
+      analytic_expansion_max_cost: 200.0
+      analytic_expansion_max_cost_override: false
+      minimum_turning_radius: 5.6
+      reverse_penalty: 2.0
+      change_penalty: 0.0
+      non_straight_penalty: 1.2
+      cost_penalty: 2.0
+      retrospective_penalty: 0.015
+      lookup_table_size: 20.0
+      cache_obstacle_heuristic: false
+      debug_visualizations: false
+      use_quadratic_cost_penalty: false
+      downsample_obstacle_heuristic: true
+      allow_primitive_interpolation: false
+      smooth_path: true
+      smoother:
+        max_iterations: 1000
+        w_smooth: 0.3
+        w_data: 0.2
+        tolerance: 1.0e-10
+        do_refinement: true
+        refinement_num: 2
+
+smoother_server:
+  ros__parameters:
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 1000
+      refinement_num: 2
+      enforce_path_inversion: True
+      do_refinement: True
+
+behavior_server:
+  ros__parameters:
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    # NOTE: "spin" cannot be executed by an Ackermann vehicle, keep it out of the BT.
+    behavior_plugins:
+      ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
+    spin:
+      plugin: "nav2_behaviors::Spin"
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+      acceleration_limit: 1.0            # COBRA2: gz limits
+      deceleration_limit: -2.0
+      minimum_speed: 0.10
+    drive_on_heading:
+      plugin: "nav2_behaviors::DriveOnHeading"
+      acceleration_limit: 1.0
+      deceleration_limit: -2.0
+      minimum_speed: 0.10
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    assisted_teleop:
+      plugin: "nav2_behaviors::AssistedTeleop"
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_link
+    transform_tolerance: 0.1
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 0.54
+    min_rotational_vel: 0.1
+    rotational_acc_lim: 1.0
+    enable_stamped_cmd_vel: false
+
+waypoint_follower:
+  ros__parameters:
+    loop_rate: 20
+    stop_on_failure: false
+    service_introspection_mode: "disabled"
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: True
+      waypoint_pause_duration: 200
+
+velocity_smoother:
+  ros__parameters:
+    enable_stamped_cmd_vel: false
+    smoothing_frequency: 20.0
+    scale_velocities: False
+    feedback: "OPEN_LOOP"
+    max_velocity: [3.0, 0.0, 0.54]       # COBRA2: matches MPPI vx_max / wz_max
+    min_velocity: [-0.5, 0.0, -0.54]
+    max_accel: [1.0, 0.0, 1.0]           # COBRA2: gz max_acceleration
+    max_decel: [-2.0, 0.0, -1.0]
+    odom_topic: "/wheel/odometry"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+
+collision_monitor:
+  ros__parameters:
+    base_frame_id: "base_link"           # COBRA2: there is no base_footprint in the SDF
+    odom_frame_id: "odom"
+    cmd_vel_in_topic: "cmd_vel_smoothed"
+    cmd_vel_out_topic: "cmd_vel"
+    state_topic: "collision_monitor_state"
+    transform_tolerance: 0.2
+    source_timeout: 1.0
+    base_shift_correction: True
+    enable_stamped_cmd_vel: false
+    stop_pub_timeout: 2.0
+    polygons: ["FootprintApproach"]
+    FootprintApproach:
+      type: "polygon"
+      action_type: "approach"
+      footprint_topic: "/local_costmap/published_footprint"
+      time_before_collision: 2.0
+      simulation_time_step: 0.1
+      min_points: 6
+      visualize: False
+      enabled: True
+    observation_sources: ["lidar"]
+    lidar:
+      type: "pointcloud"                 # COBRA2: was LaserScan
+      topic: "/lidar/points"
+      min_height: -0.3                   # relative to base_link, ground is at -0.55
+      max_height: 1.8
+      enabled: True
+
+# docking_server and loopback_simulator are TB4 specific, left untouched.
+docking_server:
+  ros__parameters:
+    controller_frequency: 50.0
+    initial_perception_timeout: 5.0
+    wait_charge_timeout: 5.0
+    dock_approach_timeout: 30.0
+    undock_linear_tolerance: 0.05
+    undock_angular_tolerance: 0.1
+    max_retries: 3
+    base_frame: "base_link"
+    fixed_frame: "odom"
+    dock_prestaging_tolerance: 0.5
+    service_introspection_mode: "disabled"
+    dock_plugins: ["simple_charging_dock"]
+    simple_charging_dock:
+      plugin: "opennav_docking::SimpleChargingDock"
+      docking_threshold: 0.05
+      staging_x_offset: -0.7
+      use_external_detection_pose: true
+      use_battery_status: false
+      use_stall_detection: false
+      dock_direction: "forward"
+      external_detection_timeout: 1.0
+      external_detection_translation_x: -0.18
+      external_detection_translation_y: 0.0
+      external_detection_rotation_roll: -1.57
+      external_detection_rotation_pitch: -1.57
+      external_detection_rotation_yaw: 0.0
+      filter_coef: 0.1
+    controller:
+      k_phi: 3.0
+      k_delta: 2.0
+      v_linear_min: 0.15
+      v_linear_max: 0.15
+      use_collision_detection: true
+      costmap_topic: "/local_costmap/costmap_raw"
+      footprint_topic: "/local_costmap/published_footprint"
+      transform_tolerance: 0.1
+      projection_time: 5.0
+      simulation_step: 0.1
+      dock_collision_threshold: 0.3
+
+loopback_simulator:
+  ros__parameters:
+    base_frame_id: "base_footprint"
+    odom_frame_id: "odom"
+    map_frame_id: "map"
+    scan_frame_id: "base_scan"
+    update_duration: 0.02
+    scan_range_min: 0.05
+    scan_range_max: 30.0
+    scan_angle_min: -3.1415
+    scan_angle_max: 3.1415
+    scan_angle_increment: 0.02617
+    scan_use_inf: true

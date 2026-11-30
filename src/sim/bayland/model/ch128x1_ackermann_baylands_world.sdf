@@ -1,0 +1,178 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="map_world">
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- HARİTA (URI'yi Fuel sitesinde doğrula) -->
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/baylands</uri>
+    </include>
+
+    <model name="vehicle">
+      <pose>0 0 0.3 0 0 0</pose>
+
+      <!-- Şasi -->
+      <link name="base_link">
+        <inertial>
+          <mass>20</mass>
+          <inertia><ixx>0.5</ixx><iyy>1.0</iyy><izz>1.2</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="collision"><geometry><box><size>1.1 0.5 0.15</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.1 0.5 0.15</size></box></geometry>
+          <material><ambient>0.1 0.3 0.8 1</ambient><diffuse>0.1 0.3 0.8 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Arka tekerlekler (sürüş, direksiyon yok) -->
+      <link name="rear_left_wheel">
+        <pose relative_to="base_link">-0.4 0.3 -0.05 -1.5707 0 0</pose>
+        <inertial><mass>1</mass><inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.15</radius><length>0.08</length></cylinder></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual"><geometry><cylinder><radius>0.15</radius><length>0.08</length></cylinder></geometry></visual>
+      </link>
+      <link name="rear_right_wheel">
+        <pose relative_to="base_link">-0.4 -0.3 -0.05 -1.5707 0 0</pose>
+        <inertial><mass>1</mass><inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.15</radius><length>0.08</length></cylinder></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual"><geometry><cylinder><radius>0.15</radius><length>0.08</length></cylinder></geometry></visual>
+      </link>
+
+      <!-- Ön direksiyon knuckle linkleri -->
+      <link name="front_left_knuckle">
+        <pose relative_to="base_link">0.4 0.3 -0.05 0 0 0</pose>
+        <inertial><mass>0.2</mass><inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+      </link>
+      <link name="front_right_knuckle">
+        <pose relative_to="base_link">0.4 -0.3 -0.05 0 0 0</pose>
+        <inertial><mass>0.2</mass><inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+      </link>
+
+      <!-- Ön tekerlekler (knuckle'a bağlı, serbest döner) -->
+      <link name="front_left_wheel">
+        <pose relative_to="front_left_knuckle">0 0 0 -1.5707 0 0</pose>
+        <inertial><mass>1</mass><inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.15</radius><length>0.08</length></cylinder></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual"><geometry><cylinder><radius>0.15</radius><length>0.08</length></cylinder></geometry></visual>
+      </link>
+      <link name="front_right_wheel">
+        <pose relative_to="front_right_knuckle">0 0 0 -1.5707 0 0</pose>
+        <inertial><mass>1</mass><inertia><ixx>0.01</ixx><iyy>0.01</iyy><izz>0.01</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.15</radius><length>0.08</length></cylinder></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual"><geometry><cylinder><radius>0.15</radius><length>0.08</length></cylinder></geometry></visual>
+      </link>
+
+      <!-- Lidar -->
+      <link name="lidar_link">
+        <pose relative_to="base_link">0.5 0 0.115 0 0 0</pose>
+        <inertial><mass>0.5</mass><inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+        <visual name="visual">
+          <geometry><box><size>0.1 0.1 0.08</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+        </visual>
+        <sensor name="ch128x1" type="gpu_lidar">
+          <topic>lidar/points</topic>
+          <update_rate>10</update_rate>
+          <always_on>true</always_on>
+          <visualize>false</visualize>
+          <gz_frame_id>lidar_link</gz_frame_id>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>600</samples><resolution>1</resolution>
+                <min_angle>-1.0472</min_angle><max_angle>1.0472</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>128</samples><resolution>1</resolution>
+                <min_angle>-0.2182</min_angle><max_angle>0.2182</max_angle>
+              </vertical>
+            </scan>
+            <range><min>0.3</min><max>200.0</max><resolution>0.01</resolution></range>
+            <noise><type>gaussian</type><mean>0.0</mean><stddev>0.02</stddev></noise>
+          </lidar>
+        </sensor>
+      </link>
+
+      <!-- Eklemler -->
+      <joint name="rear_left_wheel_joint" type="revolute">
+        <parent>base_link</parent><child>rear_left_wheel</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+      <joint name="rear_right_wheel_joint" type="revolute">
+        <parent>base_link</parent><child>rear_right_wheel</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+
+      <!-- Direksiyon eklemleri: Z ekseni etrafında dönüş -->
+      <joint name="front_left_steering_joint" type="revolute">
+        <parent>base_link</parent><child>front_left_knuckle</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-0.6</lower><upper>0.6</upper></limit></axis>
+      </joint>
+      <joint name="front_right_steering_joint" type="revolute">
+        <parent>base_link</parent><child>front_right_knuckle</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-0.6</lower><upper>0.6</upper></limit></axis>
+      </joint>
+
+      <joint name="front_left_wheel_joint" type="revolute">
+        <parent>front_left_knuckle</parent><child>front_left_wheel</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+      <joint name="front_right_wheel_joint" type="revolute">
+        <parent>front_right_knuckle</parent><child>front_right_wheel</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+
+      <joint name="lidar_joint" type="fixed">
+        <parent>base_link</parent><child>lidar_link</child>
+      </joint>
+
+      <!-- Ackermann plugin: arkadan itiş, ön direksiyon -->
+      <plugin filename="gz-sim-ackermann-steering-system" name="gz::sim::systems::AckermannSteering">
+        <left_joint>rear_left_wheel_joint</left_joint>
+        <right_joint>rear_right_wheel_joint</right_joint>
+        <left_steering_joint>front_left_steering_joint</left_steering_joint>
+        <right_steering_joint>front_right_steering_joint</right_steering_joint>
+        <kingpin_width>0.6</kingpin_width>
+        <steering_limit>0.6</steering_limit>
+        <wheel_base>0.8</wheel_base>
+        <wheel_separation>0.6</wheel_separation>
+        <wheel_radius>0.15</wheel_radius>
+        <min_velocity>-2</min_velocity>
+        <max_velocity>2</max_velocity>
+        <min_acceleration>-3</min_acceleration>
+        <max_acceleration>3</max_acceleration>
+        <topic>cmd_vel</topic>
+        <odom_topic>odom</odom_topic>
+        <tf_topic>tf</tf_topic>
+        <frame_id>odom</frame_id>
+        <child_frame_id>base_link</child_frame_id>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>
