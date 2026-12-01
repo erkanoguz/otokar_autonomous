@@ -86,7 +86,7 @@
           <diffuse>0.08 0.15 0.19 1</diffuse>
         </material>
       </visual>
-      <visual name="lidar_mount">
+      <!-- <visual name="lidar_mount">
         <pose>3.85 0 1.53 0 0 0</pose>
         <geometry>
           <box>
@@ -97,7 +97,7 @@
           <ambient>0.15 0.15 0.15 1</ambient>
           <diffuse>0.15 0.15 0.15 1</diffuse>
         </material>
-      </visual>
+      </visual> -->
     </link>
     <link name="front_left_knuckle">
       <pose relative_to="base_link">3.8 1.05 0 0 0 0</pose>
@@ -406,7 +406,7 @@
       </axis>
     </joint>
     <link name="lidar_link">
-      <pose relative_to="base_link">3.85 0 1.84 0 0 0</pose>
+      <pose relative_to="base_link">5.08 0 1.20 0 0 0</pose>
       <inertial>
         <pose>0 0 0 0 0 0</pose>
         <mass>0.5</mass>

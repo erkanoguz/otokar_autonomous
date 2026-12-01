@@ -30,7 +30,7 @@ ground_segmentation:
     downsample_resolution: 0.1
     
     # Lidar mounting height (negative = above ground)
-    lidar_to_ground: -2.39
+    lidar_to_ground: -1.75
     
     # Transform tolerance for TF lookups
     transform_tolerance: 0.5
@@ -46,7 +46,7 @@ ground_segmentation:
     slopeThresholdDegrees: 25.0           # Tune: <20° if missing ramps, >30° if false positives
     
     # Point classification threshold (m)
-    groundInlierThreshold: 0.125           # Distance from fitted ground plane
+    groundInlierThreshold: 0.125         # Distance from fitted ground plane
                                          # Smaller = stricter (fewer ground points)
                                          # Larger = more forgiving (marks more as ground)
     
