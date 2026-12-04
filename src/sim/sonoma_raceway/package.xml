@@ -23,7 +23,14 @@
   <!-- Cobra2 model -->
   <exec_depend>cobra2_sim</exec_depend>
 
+  <!-- Lidar Odometry -->
+  <exec_depend>kiss_icp</exec_depend>
+
+  <!-- GPS Waypoint Manager -->
+  <exec_depend>gps_waypoint_manager</exec_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>
+
 </package>

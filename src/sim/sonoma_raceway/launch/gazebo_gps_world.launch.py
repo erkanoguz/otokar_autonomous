@@ -26,10 +26,12 @@ from launch.conditions import IfCondition
 def launch_setup(context):
 
     cobra2_dir = get_package_share_directory("cobra2_sim")
+    gps_wp_manager_dir = get_package_share_directory("gps_waypoint_manager")
     sim_dir = get_package_share_directory("sonoma_raceway")
     ground_seg_dir = get_package_share_directory("ground_segmentation_ros2")
     ros_gz_dir = get_package_share_directory("ros_gz_sim")
     bringup_dir = get_package_share_directory('nav2_bringup')
+    kiss_icp_dir = get_package_share_directory("kiss_icp")
 
     # Sonoma Raceway world
     world_xacro = os.path.join(
@@ -127,6 +129,25 @@ def launch_setup(context):
         }.items()
     )
 
+    # KISS-ICP odometry
+    kiss_icp_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            [kiss_icp_dir, "/launch/odometry.launch.py"]
+        ),
+        launch_arguments={
+            "topic": "/lidar/points",
+            "base_frame": "base_link",
+            "lidar_odom_frame": "odom",
+            "invert_odom_tf": "true", 
+            "publish_odom_tf": "false",
+            "visualize": "True",
+            "config_file": PathJoinSubstitution(
+                [sim_dir, "config/kiss_icp_config.yaml"]
+            ),
+            "use_sim_time": "True",
+        }.items()
+    )
+
     # Ground segmentation
     ground_seg_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -140,7 +161,6 @@ def launch_setup(context):
             "use_sim_time": "True",
         }.items()
     )
-
 
     navigation2_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -158,10 +178,22 @@ def launch_setup(context):
             os.path.join(sim_dir, 'launch/dual_ekf_navsat.launch.py'))
     )
 
-
     rviz_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(bringup_dir, "launch", 'rviz_launch.py')),
+        condition=IfCondition('True')
+    )
+
+    mapviz_cmd = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(sim_dir, "launch", 'mapviz.launch.py')),
+        condition=IfCondition('True')
+    )
+
+
+    interactive_wp = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(gps_wp_manager_dir, "launch", 'gps_waypoint.launch.py')),
         condition=IfCondition('True')
     )
 
@@ -174,7 +206,9 @@ def launch_setup(context):
         navigation2_cmd,
         robot_localization_cmd,
         ground_seg_launch,
-        rviz_cmd
+        rviz_cmd,
+        mapviz_cmd,
+        interactive_wp
     ]
 
 
