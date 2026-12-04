@@ -38,6 +38,10 @@ setup(
         'console_scripts': [
             'interactive_waypoint_follower = '
             'gps_waypoint_manager.interactive_waypoint_follower:main',
+
+            'gps_waypoint_logger = gps_waypoint_manager.gps_waypoint_logger:main',
+            'logged_waypoint_follower = gps_waypoint_manager.logged_waypoint_follower:main',
         ],
+
     },
 )
