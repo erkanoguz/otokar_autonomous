@@ -25,9 +25,15 @@ bt_navigator:
       plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
     # NOTE: the default BTs call the Spin recovery, which an Ackermann vehicle cannot execute.
     # Use a custom BT without Spin via default_nav_to_pose_bt_xml / default_nav_through_poses_bt_xml.
+
+    # Custom Ackermann Behavior Trees
+    # default_nav_to_pose_bt_xml: "/path/to/ackermann_nav_to_pose.xml"
+    # default_nav_through_poses_bt_xml: "/path/to/ackermann_nav_through_poses.xml"
+
+
     error_code_name_prefixes:
-      - compute_path
-      - follow_path
+      - compute_path_error_code
+      - follow_path_error_code
 
 controller_server:
   ros__parameters:
@@ -36,7 +42,7 @@ controller_server:
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.5
     min_theta_velocity_threshold: 0.001
-    failure_tolerance: 0.5               # COBRA2: was 0.3
+    failure_tolerance: 0.5               
     progress_checker_plugins: ["progress_checker"]
     goal_checker_plugins: ["general_goal_checker"]
     controller_plugins: ["FollowPath"]
@@ -166,7 +172,7 @@ local_costmap:
         robot_height: 1.8                # COBRA2: hull top at 1.75 m (was 1.5)
         maximum_height_filter: 2.5       # was 2.0
         ground_inc: 1.0
-        nonground_inc: 1.5
+        nonground_inc: 1.8
         nonground_decay: 0.93
         ground_decay: 0.80
         max_score: 5000.0
@@ -180,8 +186,8 @@ local_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         enabled: true
-        cost_scaling_factor: 1.0
-        inflation_radius: 6.0            # COBRA2: inscribed radius is 1.25 m
+        cost_scaling_factor: 1.2
+        inflation_radius: 5.6            # COBRA2: inscribed radius is 1.25 m
       always_send_full_costmap: True     # behavior_server / docking read costmap_raw
 
 global_costmap:
@@ -216,8 +222,8 @@ global_costmap:
           raytrace_max_range: 30.0
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 2.0
-        inflation_radius: 2.5
+        cost_scaling_factor: 1.2
+        inflation_radius: 5.6
       always_send_full_costmap: True
 
 map_saver:
@@ -291,9 +297,8 @@ behavior_server:
     cycle_frequency: 10.0
     # NOTE: "spin" cannot be executed by an Ackermann vehicle, keep it out of the BT.
     behavior_plugins:
-      ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
-    spin:
-      plugin: "nav2_behaviors::Spin"
+      ["backup", "drive_on_heading", "assisted_teleop", "wait"]
+  
     backup:
       plugin: "nav2_behaviors::BackUp"
       acceleration_limit: 1.0            # COBRA2: gz limits
@@ -313,9 +318,6 @@ behavior_server:
     robot_base_frame: base_link
     transform_tolerance: 0.1
     simulate_ahead_time: 2.0
-    max_rotational_vel: 0.54
-    min_rotational_vel: 0.1
-    rotational_acc_lim: 1.0
     enable_stamped_cmd_vel: false
 
 waypoint_follower:
@@ -368,7 +370,7 @@ collision_monitor:
       enabled: True
     observation_sources: ["lidar"]
     lidar:
-      type: "pointcloud"                 # COBRA2: was LaserScan
+      type: "pointcloud"                 
       topic: "/lidar/points"
       min_height: -0.3                   # relative to base_link, ground is at -0.55
       max_height: 1.8
