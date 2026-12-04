@@ -295,7 +295,6 @@ behavior_server:
     local_footprint_topic: local_costmap/published_footprint
     global_footprint_topic: global_costmap/published_footprint
     cycle_frequency: 10.0
-    # NOTE: "spin" cannot be executed by an Ackermann vehicle, keep it out of the BT.
     behavior_plugins:
       ["backup", "drive_on_heading", "assisted_teleop", "wait"]
   
