@@ -21,6 +21,21 @@ def generate_launch_description():
             package="swri_transform_util",
             executable="initialize_origin.py",
             name="initialize_origin",
+            # parameters=[
+            #     {'local_xy_frame': 'map'},
+            #     {'local_xy_origin': 'test_area'},
+            #     {'local_xy_origins': """[
+            #         {
+            #             "name": "test_area",
+            #             "latitude": 40.72319209387139,
+            #             "longitude": 30.370592530706368,
+            #             "altitude": 0.0,
+            #             "heading": 0.0
+            #         }
+            #     ]"""}
+
+            # ],
+
             remappings=[
                 ("fix", "gps/fix"),
             ],
