@@ -33,4 +33,9 @@ install(DIRECTORY
   DESTINATION share/${PROJECT_NAME}/
 )
 
+install(PROGRAMS
+  scripts/adnav_heading_viz.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_package()

@@ -17,6 +17,38 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
+def _mapviz_env():
+    """Environment for mapviz limited to ROS libraries.
+
+    Mapviz (from /opt/ros) is built against the system Qt and libraries.
+    Custom builds in LD_LIBRARY_PATH (e.g. a Qt without OpenSSL, older gdal or
+    proj) get loaded instead, which breaks HTTPS tile requests
+    ('Protocol "https" is unknown') or crashes with 'realloc(): invalid
+    pointer'. Keep only LD_LIBRARY_PATH entries inside the ament/colcon
+    prefixes and drop Qt plugin overrides.
+    """
+    prefixes = [
+        os.path.realpath(p)
+        for p in os.environ.get('AMENT_PREFIX_PATH', '').split(os.pathsep) if p
+    ]
+
+    def in_ros_prefix(path):
+        path = os.path.realpath(path)
+        return any(path == pre or path.startswith(pre + os.sep) for pre in prefixes)
+
+    ld_paths = [
+        p for p in os.environ.get('LD_LIBRARY_PATH', '').split(os.pathsep)
+        if p and in_ros_prefix(p)
+    ]
+    return {
+        'LD_LIBRARY_PATH': os.pathsep.join(ld_paths),
+        'QT_PLUGIN_PATH': '',
+        'QT_QPA_PLATFORM_PLUGIN_PATH': '',
+        'QML_IMPORT_PATH': '',
+        'QML2_IMPORT_PATH': '',
+    }
+
+
 def generate_launch_description():
     pkg_dir = get_package_share_directory('adnav_launch')
 
@@ -47,6 +79,7 @@ def generate_launch_description():
             executable='mapviz',
             name='mapviz',
             parameters=[{'config': mapviz_config}],
+            additional_env=_mapviz_env(),
         ),
 
         # Sets the wgs84 -> map origin from the first fix that is not STATUS_NO_FIX.
@@ -56,6 +89,21 @@ def generate_launch_description():
             name='initialize_origin',
             parameters=[{'local_xy_frame': 'map'}],
             remappings=[('fix', fix_topic)],
+        ),
+
+        # Fix + IMU orientation -> Odometry arrow and heading text for Mapviz.
+        Node(
+            package='adnav_launch',
+            executable='adnav_heading_viz.py',
+            name='adnav_heading_viz',
+            parameters=[{'local_xy_frame': 'map'}],
+            remappings=[
+                ('fix', fix_topic),
+                ('imu', '/adnav_node/imu'),
+                ('filter_status', '/adnav_node/filter_status'),
+                ('odom', '/adnav_node/heading_odom'),
+                ('heading_text', '/adnav_node/heading_text'),
+            ],
         ),
 
         Node(
