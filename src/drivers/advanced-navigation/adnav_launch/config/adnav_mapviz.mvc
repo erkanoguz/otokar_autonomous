@@ -1,0 +1,40 @@
+capture_directory: "~"
+fixed_frame: map
+target_frame: map
+fix_orientation: false
+rotate_90: false
+enable_antialiasing: true
+show_displays: true
+show_status_bar: true
+show_capture_tools: true
+window_width: 1920
+window_height: 1016
+view_scale: 0.1
+offset_x: 0
+offset_y: 0
+use_latest_transforms: true
+background: "#a0a0a4"
+image_transport: raw
+displays:
+  - type: mapviz_plugins/tile_map
+    name: satellite
+    config:
+      visible: true
+      collapsed: false
+      custom_sources:
+        - base_url: https://tiles.stadiamaps.com/tiles/alidade_satellite/{level}/{x}/{y}.png?api_key=f6f41034-5380-4752-b975-df5a0052fb79
+          max_zoom: 15
+          name: Stadia (alidade_satellite)
+          type: wmts
+      bing_api_key: ""
+      source: Stadia (alidade_satellite)
+  - type: mapviz_plugins/navsat
+    name: adnav fix
+    config:
+      visible: true
+      collapsed: false
+      topic: /adnav_node/nav_sat_fix
+      color: "#ff5500"
+      draw_style: points
+      position_tolerance: 0.1
+      buffer_size: 0
