@@ -554,5 +554,19 @@
       <max_acceleration>1</max_acceleration>
       <min_acceleration>-2</min_acceleration>
     </plugin>
+    <!-- GNSS/INS emulation: Gazebo ground-truth body velocity + white noise.
+         Stands in for the Advanced Navigation Spatial Dual velocity output so
+         the EKF can run without wheel odometry (odom_source:=ins).
+         Noise (1 sigma) is applied to pose and twist; covariance = sigma^2. -->
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <dimensions>3</dimensions>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <odom_topic>/ins/odometry_raw</odom_topic>
+      <odom_covariance_topic>/ins/odometry_with_covariance</odom_covariance_topic>
+      <tf_topic>/ins/tf</tf_topic>
+      <gaussian_noise>0.02</gaussian_noise>
+    </plugin>
   </model>
 </sdf>

@@ -33,3 +33,10 @@
   ros_type_name: nav_msgs/msg/Odometry
   gz_type_name: gz.msgs.Odometry
   direction: GZ_TO_ROS
+
+# GNSS/INS emulation (OdometryPublisher in model.sdf), twist in base_link
+- ros_topic_name: /ins/odometry
+  gz_topic_name: /ins/odometry_with_covariance
+  ros_type_name: nav_msgs/msg/Odometry
+  gz_type_name: gz.msgs.OdometryWithCovariance
+  direction: GZ_TO_ROS

@@ -16,6 +16,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 import launch_ros.actions
+from launch.substitutions import LaunchConfiguration, PythonExpression
 import os
 import launch.actions
 
@@ -25,8 +26,20 @@ def generate_launch_description():
     rl_params_file = os.path.join(
         gps_wpf_dir, "config", "dual_ekf_navsat_params.yaml")
 
+    # Velocity source for both EKFs (odom0):
+    #   ins   -> /ins/odometry  GNSS/INS body velocity (no wheel odometry needed)
+    #   wheel -> /odom          wheel odometry from the Ackermann plugin
+    odom_topic = PythonExpression([
+        "'ins/odometry' if '", LaunchConfiguration("odom_source"),
+        "' == 'ins' else 'odom'"])
+
     return LaunchDescription(
         [
+            launch.actions.DeclareLaunchArgument(
+                "odom_source", default_value="ins",
+                choices=["ins", "wheel"],
+                description="Velocity source for the EKFs: ins (GNSS/INS) or wheel.",
+            ),
             launch.actions.DeclareLaunchArgument(
                 "output_final_position", default_value="false"
             ),
@@ -38,7 +51,7 @@ def generate_launch_description():
                 executable="ekf_node",
                 name="ekf_filter_node_odom",
                 output="screen",
-                parameters=[rl_params_file, {"use_sim_time": True}],
+                parameters=[rl_params_file, {"use_sim_time": True, "odom0": odom_topic}],
                 remappings=[("odometry/filtered", "odometry/local")],
             ),
             launch_ros.actions.Node(
@@ -46,7 +59,7 @@ def generate_launch_description():
                 executable="ekf_node",
                 name="ekf_filter_node_map",
                 output="screen",
-                parameters=[rl_params_file, {"use_sim_time": True}],
+                parameters=[rl_params_file, {"use_sim_time": True, "odom0": odom_topic}],
                 remappings=[("odometry/filtered", "odometry/global")],
             ),
             launch_ros.actions.Node(
