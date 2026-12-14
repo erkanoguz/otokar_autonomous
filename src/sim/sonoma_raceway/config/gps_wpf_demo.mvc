@@ -22,7 +22,7 @@ displays:
       visible: true
       collapsed: false
       custom_sources:
-        - base_url: https://tiles.stadiamaps.com/tiles/alidade_satellite/{level}/{x}/{y}.png?api_key=5791b3eb-8fa6-419f-99f3-931aa5eb279a
+        - base_url: https://tiles.stadiamaps.com/tiles/alidade_satellite/{level}/{x}/{y}.png?api_key=f6f41034-5380-4752-b975-df5a0052fb79
           max_zoom: 15
           name: Stadia (alidade_satellite)
           type: wmts
@@ -52,7 +52,7 @@ displays:
     config:
       visible: true
       collapsed: false
-      topic: /gps/fix
+      topic: /gps/filtered
       color: "#55aaff"
       draw_style: points
       position_tolerance: 0
