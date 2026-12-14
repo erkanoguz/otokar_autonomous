@@ -100,6 +100,7 @@ def generate_launch_description():
             remappings=[
                 ('fix', fix_topic),
                 ('imu', '/adnav_node/imu'),
+                ('twist', '/adnav_node/twist'),
                 ('filter_status', '/adnav_node/filter_status'),
                 ('odom', '/adnav_node/heading_odom'),
                 ('heading_text', '/adnav_node/heading_text'),
