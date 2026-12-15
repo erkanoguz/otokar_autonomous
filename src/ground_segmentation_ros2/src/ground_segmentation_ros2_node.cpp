@@ -88,6 +88,9 @@ public:
         pre_processor_config.groundInlierThreshold = this->get_parameter("groundInlierThreshold").as_double();
         pre_processor_config.centroidSearchRadius = this->get_parameter("centroidSearchRadius").as_double();
         pre_processor_config.maxGroundHeightDeviation = this->get_parameter("maxGroundHeightDeviation").as_double();
+        // Optional: region-growing seed in robot_frame (defaults to the robot origin).
+        pre_processor_config.seedX = this->get_parameter_or("seedX", 0.0);
+        pre_processor_config.seedY = this->get_parameter_or("seedY", 0.0);
 
         post_processor_config = pre_processor_config;
         post_processor_config.cellSizeZ = this->get_parameter("cellSizeZPhase2").as_double();
