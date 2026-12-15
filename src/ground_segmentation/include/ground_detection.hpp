@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include <limits>
 #include "ground_detection_types.hpp"
 #include <nanoflann.hpp>
 #include <unordered_map>
@@ -638,7 +639,21 @@ void PointCloudGrid<PointT>::getGroundCells()
 
   // Compute z index directly from distToGround
   int z = static_cast<int>(std::floor(grid_config.distToGround / grid_config.cellSizeZ));
-  best_robot_cell = Index3D{0, 0, z};
+  best_robot_cell = Index3D{
+    static_cast<int>(std::floor(grid_config.seedX / grid_config.cellSizeX)),
+    static_cast<int>(std::floor(grid_config.seedY / grid_config.cellSizeY)),
+    z};
+
+  // The seed is a virtual ground cell: it is forced to GROUND below. With the
+  // default seed under the robot the cell is always empty. A seed in front of
+  // the robot can land on a cell that holds real points (maybe an obstacle),
+  // which must keep its own classification, so park the seed on a z index no
+  // real point can reach.
+  if (auto it = gridCells.find(best_robot_cell);
+    it != gridCells.end() && !it->second.points->empty())
+  {
+    best_robot_cell.z = std::numeric_limits<int>::min() / 2;
+  }
 
   // Ensure the cell exists (even if empty)
   GridCell<PointT> & robot_cell = gridCells[best_robot_cell];
@@ -652,8 +667,8 @@ void PointCloudGrid<PointT>::getGroundCells()
 
   // Add centroid ONLY for KD-tree seeding
   PointT centroid3d;
-  centroid3d.x = 0.0;
-  centroid3d.y = 0.0;
+  centroid3d.x = grid_config.seedX;
+  centroid3d.y = grid_config.seedY;
   centroid3d.z = grid_config.distToGround;
 
   centroid_cloud->points.push_back(centroid3d);

@@ -196,6 +196,13 @@ struct GridConfig
   double distToGround; // meters
   double maxGroundHeightDeviation; // meters
 
+  // Region-growing seed position in the robot frame (meters).
+  // Default (0, 0) = directly below the robot origin. Move it to where the
+  // LiDAR first sees the ground when the sensor is mounted far from the
+  // origin and the gap exceeds centroidSearchRadius.
+  double seedX;
+  double seedY;
+
   uint16_t processing_phase;
 
   GridConfig()
@@ -208,6 +215,8 @@ struct GridConfig
     centroidSearchRadius = 5.0;
     maxGroundHeightDeviation = 0.3;
     distToGround = 0.0;
+    seedX = 0.0;
+    seedY = 0.0;
     processing_phase = 1;
   }
 };
