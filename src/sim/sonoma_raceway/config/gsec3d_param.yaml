@@ -18,11 +18,11 @@ ground_segmentation:
     robot_frame: "base_link"
     
     # Processing bounds (relative to robot)
-    maxX:  50.0
+    maxX:  150.0
     minX:  -5.0
-    maxY:  45.0
-    minY: -45.0
-    maxZ:   8.0
+    maxY:  130.0
+    minY: -130.0
+    maxZ:   30.0
     minZ: -10.0
     
     # Optional preprocessing
@@ -52,6 +52,11 @@ ground_segmentation:
     
     # Centroid search radius for ground clustering (cells)
     centroidSearchRadius: 5.0
+    # Region-growing seed in robot_frame. The lidar sits 5.08 m ahead of base_link
+    # and first sees the ground ~7.9 m further on, so a seed at the origin (default)
+    # is farther than centroidSearchRadius from any ground point: ground_points stays empty.
+    seedX: 13.0
+    seedY: 0.0
     
     # Optional: Use IMU for gravity direction (if available)
     use_imu_orientation: false
