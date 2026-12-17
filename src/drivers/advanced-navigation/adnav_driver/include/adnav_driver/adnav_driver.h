@@ -46,6 +46,7 @@
 #include <rs232.h>
 #include <an_packet_protocol.h>
 #include <ins_packets.h>
+#include "odometry.hpp"
 #include <adnav_utils.h>
 #include <adnav_comms.h>
 #include <adnav_logger.h>
@@ -101,8 +102,8 @@ constexpr const int    DEFAULT_BAUD_RATE = 115200;
 constexpr const int    DEFAULT_TIMER_PERIOD = 20000;
 constexpr const int    DEFAULT_PACKET_TIMER_PERIOD = 10000;
 constexpr const char * DEFAULT_COM_PORT = "ttyUSB0";
-constexpr const int    DEFAULT_PACKET_REQUEST[4] = {20, 10, 28, 10};
-constexpr const char * DEFAULT_PACKET_REQUEST_STR = "20, 10, 28, 10";
+constexpr const int    DEFAULT_PACKET_REQUEST[] = {20, 10, 25, 10, 26, 10, 28, 10};
+constexpr const char * DEFAULT_PACKET_REQUEST_STR = "20, 10, 25, 10, 26, 10, 28, 10";
 constexpr const char * DEFAULT_IP_ADDRESS = "0.0.0.0";
 constexpr const bool   DEFAULT_NTRIP_STATE = false;
 constexpr const int    DEFAULT_GPGGA_REPORT_PERIOD = 1;  // Second(s)
@@ -137,7 +138,7 @@ class Driver : public rclcpp::Node  // Inheriting gives every "this->" as a poin
     bool rx_decoder_init_ = false;
 
     // Debug variables
-    int pub_num_ = 0, P28_num_ = 0, P20_num_ = 0, P27_num_ = 0, P33_num_ = 0, P0_num_ = 0;
+    int pub_num_ = 0, P28_num_ = 0, P20_num_ = 0, P33_num_ = 0, P0_num_ = 0;
 
     // Defines what communication method to use, refer to adnav_driver_connection_e.
     int communication_state_;
@@ -166,7 +167,8 @@ class Driver : public rclcpp::Node  // Inheriting gives every "this->" as a poin
     device_information_packet_t device_information_packet_;
 
     // Msgs. Only access with protection of messages_mutex_
-    tf2::Quaternion                 orientation_;
+    OdometryBuilder odometry_;
+    rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odometry_pub_;
     sensor_msgs::msg::Imu           imu_msg_;
     sensor_msgs::msg::Imu           imu_raw_msg_;
     sensor_msgs::msg::MagneticField mag_field_msg_;
@@ -301,7 +303,7 @@ class Driver : public rclcpp::Node  // Inheriting gives every "this->" as a poin
     void deviceInfoDecoder(an_packet_t* an_packet);
     void systemStateRosDecoder(an_packet_t* an_packet);
     void ecefPosRosDecoder(an_packet_t* an_packet);
-    void quartOrientSDRosDriver(an_packet_t* an_packet);
+
     void rawSensorsRosDecoder(an_packet_t* an_packet);
 };
 

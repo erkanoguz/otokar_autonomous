@@ -167,7 +167,24 @@ void Driver::requestDeviceInfo() {
  * @brief Function to declare topics and publishers for the adnav_driver node.
  */
 void Driver::createPublishers() {
-	// Creating the ROS2 Publishers
+	rcl_interfaces::msg::ParameterDescriptor startup;
+	startup.read_only = true;
+	odometry_.frame = declare_parameter<std::string>("odom_frame_id", odometry_.frame, startup);
+	frame_id_ = declare_parameter<std::string>("frame_id", frame_id_, startup);
+	if (frame_id_.empty() || odometry_.frame.empty() || frame_id_ == odometry_.frame) {
+		throw std::invalid_argument("Odometry requires distinct, non-empty frame IDs");
+	}
+	auto sigma = [&](const std::string & name, double fallback) {
+		double value = declare_parameter<double>(name, fallback, startup);
+		if (!std::isfinite(value) || value <= 0) {
+			throw std::invalid_argument(name + " must be finite and positive");
+		}
+		return value;
+	};
+	odometry_.velocity_sigma = sigma("velocity_stddev", odometry_.velocity_sigma);
+	odometry_.attitude_sigma = sigma("orientation_stddev", odometry_.attitude_sigma);
+	odometry_.rate_sigma = sigma("angular_velocity_stddev", odometry_.rate_sigma);
+	odometry_pub_ = create_publisher<nav_msgs::msg::Odometry>(node_name_ + "/odometry", 10);
 	imu_pub_ = this->create_publisher<sensor_msgs::msg::Imu>(std::string(node_name_ + "/imu"), 10);
 	imu_raw_pub_ = this->create_publisher<sensor_msgs::msg::Imu>(std::string(node_name_ + "/imu_raw"), 10);
 	nav_sat_fix_pub_ = this->create_publisher<sensor_msgs::msg::NavSatFix>(std::string(node_name_ + "/nav_sat_fix"), 10);
@@ -393,7 +410,7 @@ void Driver::setupParams() {
 	ss << 	"\tInteger Vector for Requested Packet ID's and their Period\n" <<
 			"\t\tSee ANPP Documentation for more information on packets and IDs and Periods\n" <<
 			"  Usage: [ID1, Period1, ID2, Period2, ...]\n" <<
-			"  Default: [20, 10, 28, 10]";
+			"  Default: [20, 10, 25, 10, 26, 10, 28, 10]";
 	packet_request_description.description = ss.str();
 	ss.str(""); // empty the stream
 	packet_request_description.name = "packet_request";
@@ -1475,7 +1492,22 @@ void Driver::decodePackets(an_decoder_t &an_decoder, const int &bytes) {
 			case packet_id_ecef_position: ecefPosRosDecoder(an_packet);
 				break;
 
-			case packet_id_quaternion_orientation_standard_deviation: quartOrientSDRosDriver(an_packet);
+			case packet_id_velocity_standard_deviation: {
+				velocity_standard_deviation_packet_t packet;
+				if (!decode_velocity_standard_deviation_packet(&packet, an_packet)) {
+					odometry_.velocity.update(packet.standard_deviation);
+				}
+				break;
+			}
+			case packet_id_euler_orientation_standard_deviation: {
+				euler_orientation_standard_deviation_packet_t packet;
+				if (!decode_euler_orientation_standard_deviation_packet(&packet, an_packet)) {
+					odometry_.attitude.update(packet.standard_deviation);
+				}
+				break;
+			}
+			case packet_id_quaternion_orientation_standard_deviation:
+				// Quaternion component deviations are not Euler angle deviations.
 				break;
 
 			case packet_id_raw_sensors: rawSensorsRosDecoder(an_packet);
@@ -1616,31 +1648,16 @@ void Driver::systemStateRosDecoder(an_packet_t* an_packet) {
 			imu_msg_.header.stamp.sec = system_state_packet.unix_time_seconds;
 			imu_msg_.header.stamp.nanosec = system_state_packet.microseconds*1000;
 			imu_msg_.header.frame_id = frame_id_;
-			// Using the RPY orientation as done by cosama
-			orientation_.setRPY(
-				system_state_packet.orientation[0],
-				system_state_packet.orientation[1],
-				M_PI/2.0f - system_state_packet.orientation[2] // REP 103
-			);
-			imu_msg_.orientation.x = orientation_[0];
-			imu_msg_.orientation.y = orientation_[1];
-			imu_msg_.orientation.z = orientation_[2];
-			imu_msg_.orientation.w = orientation_[3];
+			// Publish once per System State packet, independently of the legacy timer.
+			nav_msgs::msg::Odometry odom;
+			if (odometry_.build(system_state_packet, imu_msg_, odom)) {
+				odometry_pub_->publish(odom);
+			}
+			pose_msg_.orientation = imu_msg_.orientation;
 
-			// POSE Orientation
-			pose_msg_.orientation.x = orientation_[0];
-			pose_msg_.orientation.y = orientation_[1];
-			pose_msg_.orientation.z = orientation_[2];
-			pose_msg_.orientation.w = orientation_[3];
-
-			imu_msg_.angular_velocity.x = system_state_packet.angular_velocity[0]; // These the same as the TWIST msg values
-			imu_msg_.angular_velocity.y = system_state_packet.angular_velocity[1];
-			imu_msg_.angular_velocity.z = system_state_packet.angular_velocity[2];
-
-			// The IMU linear acceleration is now coming from the RAW Sensors Accelerometer
 			imu_msg_.linear_acceleration.x = system_state_packet.body_acceleration[0];
-			imu_msg_.linear_acceleration.y = system_state_packet.body_acceleration[1];
-			imu_msg_.linear_acceleration.z = system_state_packet.body_acceleration[2];
+			imu_msg_.linear_acceleration.y = -system_state_packet.body_acceleration[1];
+			imu_msg_.linear_acceleration.z = -system_state_packet.body_acceleration[2];
 
 			// SYSTEM STATUS
 			system_status_msg_.message = "";
@@ -1832,36 +1849,6 @@ void Driver::ecefPosRosDecoder(an_packet_t* an_packet) {
 	// RCLCPP_DEBUG(this->get_logger(), "Raw: \tNotifying Complete\t%d", raw_num_++);
 	auto diff = this->get_clock().get()->now().nanoseconds() - time;
 	RCLCPP_DEBUG(this->get_logger(), "Packet 33:\tMutex: U\tAccess: %d\tTimeLocked: %ld μs", P33_num_++, diff/1000);
-}
-
-/**
- * @brief Function to decode the Quaternion Orientation Standard Deviation ANPP Packet (ANPP.27).
- *
- * This function accesses in a thread safe manner the class stored ROS messages, placed relevant information into them,
- * then using the publishing control variable, requests a publisher thread to publish the message.
- *
- * @param an_packet a pointer to an an_packet_t object which will be decoded.
- */
-void Driver::quartOrientSDRosDriver(an_packet_t* an_packet) {
-	quaternion_orientation_standard_deviation_packet_t quaternion_orientation_standard_deviation_packet;
-	std::unique_lock<std::mutex> lock(messages_mutex_);
-	RCLCPP_DEBUG(this->get_logger(), "Packet 27: \tMutex: L\tAccess: %d", P27_num_);
-	// Debug timekeeper
-	auto time = this->get_clock().get()->now().nanoseconds();
-
-	if(decode_quaternion_orientation_standard_deviation_packet(&quaternion_orientation_standard_deviation_packet, an_packet) == 0)
-	 {
-		// IMU message
-		imu_msg_.orientation_covariance[0] = quaternion_orientation_standard_deviation_packet.standard_deviation[0];
-		imu_msg_.orientation_covariance[4] = quaternion_orientation_standard_deviation_packet.standard_deviation[1];
-		imu_msg_.orientation_covariance[8] = quaternion_orientation_standard_deviation_packet.standard_deviation[2];
-	}
-	// Now that work is complete notify an update for the publisher.
-	msg_write_done_ = true;
-	msg_cv_.notify_one();
-	// RCLCPP_DEBUG(this->get_logger(), "Raw: \tNotifying Complete\t%d", raw_num_++);
-	auto diff = this->get_clock().get()->now().nanoseconds() - time;
-	RCLCPP_DEBUG(this->get_logger(), "Packet 27:\tMutex: U\tAccess: %d\tTimeLocked: %ld μs", P27_num_++, diff/1000);
 }
 
 /**

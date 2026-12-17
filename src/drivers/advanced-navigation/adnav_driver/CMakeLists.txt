@@ -26,6 +26,9 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GEOGRAPHICLIB REQUIRED IMPORTED_TARGET geographiclib)
 find_package(diagnostic_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
@@ -51,11 +54,14 @@ set(DEPENDENCIES
   "std_msgs"
   "std_srvs"
   "sensor_msgs"
+  "nav_msgs"
   "diagnostic_msgs"
   "geometry_msgs"
   "tf2"
   "adnav_interfaces"
 )
+
+target_link_libraries(${PROJECT_NAME}_lib PkgConfig::GEOGRAPHICLIB)
 
 set(EXECUTABLE_NAME "adnav_driver")
 
@@ -83,6 +89,10 @@ install(
 )
 
 if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_odometry test/test_odometry.cpp)
+  ament_target_dependencies(test_odometry nav_msgs sensor_msgs tf2)
+  target_link_libraries(test_odometry PkgConfig::GEOGRAPHICLIB)
   # find_package(ament_lint_auto REQUIRED)
   find_package(ament_cmake_cpplint REQUIRED)
   # the following line skips the linter which checks for copyrights

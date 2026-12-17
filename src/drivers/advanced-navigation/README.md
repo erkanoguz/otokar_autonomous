@@ -456,3 +456,23 @@ And in the Drivers terminal
 NtripClient service done.
 [adnav_node]: RTCM Log file for this session can be found in: Log_<HOST:PORT>_<MOUNTPOINT>_<DATE>_<TIME>.rtcm
 ```
+## INS odometry
+
+Build with GeographicLib (`libgeographiclib-dev` and `pkg-config` on Ubuntu).
+The driver publishes `/adnav_node/odometry` (`nav_msgs/msg/Odometry`) once per
+valid ANPP 20 packet using device UTC. INS, attitude, heading and UTC must be
+initialized. A current GNSS fix and Mapviz are optional. The driver publishes no TF.
+
+The first accepted INS position defines the local ENU origin for this run
+(`odom_frame_id`, default `adnav_enu`). GNSS corrections can move this pose.
+Twist is expressed at the device reference point in forward/left/up axes
+(`frame_id`, default `imu_link`). Provide the measured transform to `base_link`
+when using a vehicle reference point. The processed IMU now uses the same
+FLU convention for pitch, angular velocity and acceleration. The legacy
+`twist` topic retains its NED linear velocity and FRD angular rates.
+
+ANPP 25 and 26 supply velocity and Euler standard deviations at 10 Hz in the
+launch configurations. The latest valid samples expire after 500 ms. Startup
+parameters `velocity_stddev` (0.5 m/s) and `orientation_stddev` (0.1 rad)
+provide isotropic fallback values. `angular_velocity_stddev` (0.02 rad/s)
+always sets gyro uncertainty. Calibrate these defaults against device logs.
