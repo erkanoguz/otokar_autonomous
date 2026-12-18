@@ -30,7 +30,7 @@ ground_segmentation:
     downsample_resolution: 0.1
     
     # Lidar mounting height (negative = above ground)
-    lidar_to_ground: -1.75
+    lidar_to_ground: -1.25
     
     # Transform tolerance for TF lookups
     transform_tolerance: 0.5

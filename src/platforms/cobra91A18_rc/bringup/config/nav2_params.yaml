@@ -119,7 +119,7 @@ controller_server:
         cost_weight: 3.81
         near_collision_cost: 253
         critical_cost: 300.0
-        consider_footprint: true         # cobra91A18_rc: body is 6.4 x 2.5 m, a circle is useless
+        consider_footprint: true         # cobra91A18_rc: body is 7.09 x 2.54 m, a circle is useless
         collision_cost: 1000000.0
         near_goal_distance: 3.0          # cobra91A18_rc: was 1.0
         trajectory_point_step: 2
@@ -187,7 +187,7 @@ local_costmap:
         plugin: "nav2_costmap_2d::InflationLayer"
         enabled: true
         cost_scaling_factor: 1.2
-        inflation_radius: 5.6            # cobra91A18_rc: inscribed radius is 1.25 m
+        inflation_radius: 6.0            # cobra91A18_rc: inscribed radius is 1.25 m
       always_send_full_costmap: True     # behavior_server / docking read costmap_raw
 
 global_costmap:
@@ -223,7 +223,7 @@ global_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 1.2
-        inflation_radius: 5.6
+        inflation_radius: 6.0
       always_send_full_costmap: True
 
 map_saver:

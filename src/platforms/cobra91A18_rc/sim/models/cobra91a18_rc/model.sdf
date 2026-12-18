@@ -86,21 +86,9 @@
           <diffuse>0.08 0.15 0.19 1</diffuse>
         </material>
       </visual>
-      <!-- <visual name="lidar_mount">
-        <pose>3.85 0 1.53 0 0 0</pose>
-        <geometry>
-          <box>
-            <size>0.12 0.12 0.58</size>
-          </box>
-        </geometry>
-        <material>
-          <ambient>0.15 0.15 0.15 1</ambient>
-          <diffuse>0.15 0.15 0.15 1</diffuse>
-        </material>
-      </visual> -->
     </link>
     <link name="front_left_knuckle">
-      <pose relative_to="base_link">3.8 1.05 0 0 0 0</pose>
+      <pose relative_to="base_link">3.5 1.05 0 0 0 0</pose>
       <inertial>
         <pose>0 0 0 0 0 0</pose>
         <mass>40</mass>
@@ -131,7 +119,7 @@
       </axis>
     </joint>
     <link name="front_left_wheel">
-      <pose relative_to="base_link">3.8 1.05 0 0 0 0</pose>
+      <pose relative_to="base_link">3.5 1.05 0 0 0 0</pose>
       <inertial>
         <pose>0 0 0 0 0 0</pose>
         <mass>250</mass>
@@ -148,7 +136,7 @@
         <pose>0 0 0 -1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
-            <radius>0.55</radius>
+            <radius>0.59</radius>
             <length>0.4</length>
           </cylinder>
         </geometry>
@@ -161,7 +149,7 @@
         <pose>0 0 0 -1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
-            <radius>0.55</radius>
+            <radius>0.59</radius>
             <length>0.4</length>
           </cylinder>
         </geometry>
@@ -192,7 +180,7 @@
       </axis>
     </joint>
     <link name="front_right_knuckle">
-      <pose relative_to="base_link">3.8 -1.05 0 0 0 0</pose>
+      <pose relative_to="base_link">3.5 -1.05 0 0 0 0</pose>
       <inertial>
         <pose>0 0 0 0 0 0</pose>
         <mass>40</mass>
@@ -223,7 +211,7 @@
       </axis>
     </joint>
     <link name="front_right_wheel">
-      <pose relative_to="base_link">3.8 -1.05 0 0 0 0</pose>
+      <pose relative_to="base_link">3.5 -1.05 0 0 0 0</pose>
       <inertial>
         <pose>0 0 0 0 0 0</pose>
         <mass>250</mass>
@@ -240,7 +228,7 @@
         <pose>0 0 0 -1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
-            <radius>0.55</radius>
+            <radius>0.59</radius>
             <length>0.4</length>
           </cylinder>
         </geometry>
@@ -253,7 +241,7 @@
         <pose>0 0 0 -1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
-            <radius>0.55</radius>
+            <radius>0.59</radius>
             <length>0.4</length>
           </cylinder>
         </geometry>
@@ -301,7 +289,7 @@
         <pose>0 0 0 -1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
-            <radius>0.55</radius>
+            <radius>0.59</radius>
             <length>0.4</length>
           </cylinder>
         </geometry>
@@ -314,7 +302,7 @@
         <pose>0 0 0 -1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
-            <radius>0.55</radius>
+            <radius>0.59</radius>
             <length>0.4</length>
           </cylinder>
         </geometry>
@@ -362,7 +350,7 @@
         <pose>0 0 0 -1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
-            <radius>0.55</radius>
+            <radius>0.59</radius>
             <length>0.4</length>
           </cylinder>
         </geometry>
@@ -375,7 +363,7 @@
         <pose>0 0 0 -1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
-            <radius>0.55</radius>
+            <radius>0.59</radius>
             <length>0.4</length>
           </cylinder>
         </geometry>
@@ -406,7 +394,7 @@
       </axis>
     </joint>
     <link name="lidar_link">
-      <pose relative_to="base_link">5.08 0 1.20 0 0 0</pose>
+      <pose relative_to="base_link">5.01 0.0094 0.66 0 0 0</pose>
       <inertial>
         <pose>0 0 0 0 0 0</pose>
         <mass>0.5</mass>
@@ -470,7 +458,7 @@
       <child>lidar_link</child>
     </joint>
     <link name="gps_link">
-      <pose relative_to="base_link">0.5 0 1.82 0 0 0</pose>
+      <pose relative_to="base_link">1.39 -0.004 1.92 0 0 0</pose>
       <inertial>
         <pose>0 0 0 0 0 0</pose>
         <mass>0.5</mass>
@@ -507,7 +495,7 @@
       <child>gps_link</child>
     </joint>
     <link name="imu_link">
-      <pose relative_to="base_link">1.8 0 0.65 0 0 0</pose>
+      <pose relative_to="base_link">1.39 -0.004 1.92 0 0 0</pose>
       <inertial>
         <pose>0 0 0 0 0 0</pose>
         <mass>0.5</mass>
@@ -538,10 +526,10 @@
       <right_joint>rear_right_wheel_joint</right_joint>
       <left_steering_joint>front_left_steering_joint</left_steering_joint>
       <right_steering_joint>front_right_steering_joint</right_steering_joint>
-      <wheel_base>3.8</wheel_base>
-      <wheel_separation>2.1</wheel_separation>
-      <kingpin_width>2.1</kingpin_width>
-      <wheel_radius>0.55</wheel_radius>
+      <wheel_base>3.5</wheel_base>
+      <wheel_separation>2.085</wheel_separation>
+      <kingpin_width>2.085</kingpin_width>
+      <wheel_radius>0.59</wheel_radius>
       <steering_limit>0.61</steering_limit>
       <topic>/cmd_vel</topic>
       <odom_topic>/wheel/odometry</odom_topic>
