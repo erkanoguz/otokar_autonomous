@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+  cobra91A18_rc: frames and sensor mounting.
+
+  Single source of the base_link -> sensor transforms for both the simulation
+  and the real vehicle. base_link is the centre of the rear axle (x forward,
+  y left, z up). The values match models/cobra91a18_rc/model.sdf in
+  cobra91a18_rc_sim; if a sensor is moved, change both.
+-->
+<robot name="cobra91a18_rc" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="sensor_frame" params="name xyz rpy:='0 0 0'">
+    <link name="${name}"/>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+  <link name="base_link"/>
+
+  <xacro:sensor_frame name="lidar_link" xyz="5.08 0 1.20"/>
+  <xacro:sensor_frame name="gps_link"   xyz="0.5 0 1.82"/>
+  <xacro:sensor_frame name="imu_link"   xyz="1.8 0 0.65"/>
+
+</robot>
